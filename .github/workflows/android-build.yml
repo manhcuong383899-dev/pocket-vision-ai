@@ -7,6 +7,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,8 +32,18 @@ jobs:
       - name: Assemble Installable Release APK
         run: ./gradlew assembleRelease
 
-      - name: Upload PocketVisionAI APK
+      - name: Rename APK for Release
+        run: cp app/build/outputs/apk/release/app-release.apk PocketVisionAI-v1.0.0.apk
+
+      - name: Upload PocketVisionAI APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: PocketVisionAI-offline-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: PocketVisionAI-v1.0.0.apk
+
+      - name: Attach APK to GitHub Release v1.0.0
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload v1.0.0 PocketVisionAI-v1.0.0.apk --clobber || true
